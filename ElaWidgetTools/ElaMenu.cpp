@@ -145,34 +145,13 @@ void ElaMenu::showEvent(QShowEvent* event)
     Q_EMIT menuShow();
     Q_D(ElaMenu);
 #ifdef Q_OS_MACOS
-    // macOS:弹出动画不能用 move() 去挪 popup 窗口。
-    // AppKit 会在 popup 首次显示时按屏幕边界重排窗口,移动它会把菜单裁掉
-    // —— 表现为"第一次点开菜单显示不全,之后正常"。
-    // 改为先正常显示,再用"抓帧位图下滑"做位移动画(与其它平台同一套绘制)。
+    // macOS:菜单弹出不做位移动画。
+    // 1) 早期用 move() 挪 popup 窗口 → AppKit 首次显示会按边界重排,菜单被裁;
+    // 2) 改成"抓帧位图下滑"后,菜单背景是半透明的,动画期间只画移位后的抓帧图,
+    //    底下原生窗口内容透出来,看起来像两个菜单叠在一起(重影)。
+    // 正确性优先:这里直接按原生方式弹出,普通绘制路径(QMenu::paintEvent)。
     d->_animationPix = QPixmap();
     QMenu::showEvent(event);
-    if (!isVisible() || width() <= 0 || height() <= 0)
-    {
-        return;
-    }
-    d->_animationPix = this->grab(this->rect());
-    if (d->_animationPix.isNull())
-    {
-        return;
-    }
-    QPropertyAnimation* slideAnimation =
-        new QPropertyAnimation(d, "pAnimationImagePosY");
-    connect(slideAnimation, &QPropertyAnimation::finished, this, [=]() {
-        d->_animationPix = QPixmap();
-        update();
-    });
-    connect(slideAnimation, &QPropertyAnimation::valueChanged, this,
-            [=](const QVariant& value) { update(); });
-    slideAnimation->setEasingCurve(QEasingCurve::OutCubic);
-    slideAnimation->setDuration(150);
-    slideAnimation->setStartValue(10);
-    slideAnimation->setEndValue(0);
-    slideAnimation->start(QAbstractAnimation::DeleteWhenStopped);
     return;
 #endif
     //消除阴影偏移
