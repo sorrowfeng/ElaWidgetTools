@@ -24,6 +24,8 @@ Q_SIGNALS:
     Q_SIGNAL void rangeAnimationFinished();
 
 protected:
+    virtual void enterEvent(QEnterEvent* event) override;
+    virtual void leaveEvent(QEvent* event) override;
     virtual bool event(QEvent* event) override;
     virtual bool eventFilter(QObject* watched, QEvent* event) override;
     virtual void mousePressEvent(QMouseEvent* event) override;

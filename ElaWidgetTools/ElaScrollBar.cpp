@@ -245,3 +245,17 @@ void ElaScrollBar::contextMenuEvent(QContextMenuEvent* event)
         triggerAction(QAbstractSlider::SliderSingleStepAdd);
     }
 }
+
+// 悬停视觉由 ElaScrollBarStyle 依据 QStyle::State_MouseOver(或 underMouse())绘制;
+// Qt 不会因鼠标进出自动重绘,必须在 Enter/Leave 里 update()。
+void ElaScrollBar::enterEvent(QEnterEvent* event)
+{
+    QScrollBar::enterEvent(event);
+    update();
+}
+
+void ElaScrollBar::leaveEvent(QEvent* event)
+{
+    update();
+    QScrollBar::leaveEvent(event);
+}

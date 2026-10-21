@@ -81,3 +81,17 @@ int ElaTreeView::getHeaderMargin() const
     Q_D(const ElaTreeView);
     return d->_treeViewStyle->getHeaderMargin();
 }
+
+// 悬停视觉由 ElaTreeViewStyle 依据 QStyle::State_MouseOver(或 underMouse())绘制;
+// Qt 不会因鼠标进出自动重绘,必须在 Enter/Leave 里 update()。
+void ElaTreeView::enterEvent(QEnterEvent* event)
+{
+    QTreeView::enterEvent(event);
+    update();
+}
+
+void ElaTreeView::leaveEvent(QEvent* event)
+{
+    update();
+    QTreeView::leaveEvent(event);
+}

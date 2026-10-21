@@ -38,3 +38,17 @@ void ElaRadioButton::paintEvent(QPaintEvent* event)
     }
     QRadioButton::paintEvent(event);
 }
+
+// 悬停视觉由 ElaRadioButtonStyle 依据 QStyle::State_MouseOver(或 underMouse())绘制;
+// Qt 不会因鼠标进出自动重绘,必须在 Enter/Leave 里 update()。
+void ElaRadioButton::enterEvent(QEnterEvent* event)
+{
+    QRadioButton::enterEvent(event);
+    update();
+}
+
+void ElaRadioButton::leaveEvent(QEvent* event)
+{
+    update();
+    QRadioButton::leaveEvent(event);
+}

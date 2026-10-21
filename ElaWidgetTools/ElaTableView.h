@@ -23,6 +23,7 @@ Q_SIGNALS:
     Q_SIGNAL void tableViewHide();
 
 protected:
+    virtual void enterEvent(QEnterEvent* event) override;
     virtual void showEvent(QShowEvent* event) override;
     virtual void hideEvent(QHideEvent* event) override;
     virtual void mouseMoveEvent(QMouseEvent* event) override;

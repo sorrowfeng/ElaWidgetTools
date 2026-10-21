@@ -295,3 +295,17 @@ void ElaTabBar::paintEvent(QPaintEvent* event)
     d->_tabBarPrivate->layoutWidgets();
     QTabBar::paintEvent(event);
 }
+
+// 悬停视觉由 ElaTabBarStyle 依据 QStyle::State_MouseOver(或 underMouse())绘制;
+// Qt 不会因鼠标进出自动重绘,必须在 Enter/Leave 里 update()。
+void ElaTabBar::enterEvent(QEnterEvent* event)
+{
+    QTabBar::enterEvent(event);
+    update();
+}
+
+void ElaTabBar::leaveEvent(QEvent* event)
+{
+    update();
+    QTabBar::leaveEvent(event);
+}

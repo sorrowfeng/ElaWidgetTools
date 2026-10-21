@@ -26,6 +26,8 @@ Q_SIGNALS:
     Q_SIGNAL void tabDragDrop(QMimeData* mimeData);
 
 protected:
+    virtual void enterEvent(QEnterEvent* event) override;
+    virtual void leaveEvent(QEvent* event) override;
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;
     void tabInserted(int index) override;

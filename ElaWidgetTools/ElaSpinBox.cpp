@@ -209,3 +209,17 @@ ELASPINBOX_FORWARD_COLOR(LightPressColor)
 ELASPINBOX_FORWARD_COLOR(DarkDefaultColor)
 ELASPINBOX_FORWARD_COLOR(DarkHoverColor)
 ELASPINBOX_FORWARD_COLOR(DarkPressColor)
+
+// 悬停视觉由 ElaSpinBoxStyle 依据 QStyle::State_MouseOver(或 underMouse())绘制;
+// Qt 不会因鼠标进出自动重绘,必须在 Enter/Leave 里 update()。
+void ElaSpinBox::enterEvent(QEnterEvent* event)
+{
+    QSpinBox::enterEvent(event);
+    update();
+}
+
+void ElaSpinBox::leaveEvent(QEvent* event)
+{
+    update();
+    QSpinBox::leaveEvent(event);
+}

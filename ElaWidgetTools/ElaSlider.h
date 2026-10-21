@@ -12,6 +12,10 @@ public:
     explicit ElaSlider(QWidget* parent = nullptr);
     explicit ElaSlider(Qt::Orientation orientation, QWidget* parent = nullptr);
     ~ElaSlider();
+protected:
+    virtual void enterEvent(QEnterEvent* event) override;
+    virtual void leaveEvent(QEvent* event) override;
 };
+
 
 #endif // ELAWORKSPACE_ELAWIDGETTOOLS_ELASLIDER_H_

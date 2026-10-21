@@ -226,3 +226,16 @@ void ElaMenu::paintEvent(QPaintEvent* event)
         QMenu::paintEvent(event);
     }
 }
+
+// 悬停由 ElaMenuStyle 依 QStyle::State_MouseOver 绘制,需要 Enter/Leave 重绘。
+void ElaMenu::enterEvent(QEnterEvent* event)
+{
+    QMenu::enterEvent(event);
+    update();
+}
+
+void ElaMenu::leaveEvent(QEvent* event)
+{
+    update();
+    QMenu::leaveEvent(event);
+}

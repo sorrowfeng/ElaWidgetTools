@@ -102,3 +102,11 @@ void ElaTableView::leaveEvent(QEvent* event)
     }
     QTableView::leaveEvent(event);
 }
+
+// 悬停行由 ElaTableViewStyle 的 State_MouseOver 决定;进入时需要重绘一次,
+// 离开时已有原有 leaveEvent 负责清理悬停行。
+void ElaTableView::enterEvent(QEnterEvent* event)
+{
+    QTableView::enterEvent(event);
+    update();
+}

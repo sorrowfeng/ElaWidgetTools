@@ -180,3 +180,17 @@ void ElaLineEdit::contextMenuEvent(QContextMenuEvent* event)
     connect(action, &QAction::triggered, this, &ElaLineEdit::selectAll);
     menu->popup(event->globalPos());
 }
+
+// 悬停视觉由 ElaLineEditStyle 依据 QStyle::State_MouseOver(或 underMouse())绘制;
+// Qt 不会因鼠标进出自动重绘,必须在 Enter/Leave 里 update()。
+void ElaLineEdit::enterEvent(QEnterEvent* event)
+{
+    QLineEdit::enterEvent(event);
+    update();
+}
+
+void ElaLineEdit::leaveEvent(QEvent* event)
+{
+    update();
+    QLineEdit::leaveEvent(event);
+}

@@ -184,3 +184,17 @@ void ElaDoubleSpinBox::contextMenuEvent(QContextMenuEvent* event)
     }
     event->accept();
 }
+
+// 悬停视觉由 ElaDoubleSpinBoxStyle 依据 QStyle::State_MouseOver(或 underMouse())绘制;
+// Qt 不会因鼠标进出自动重绘,必须在 Enter/Leave 里 update()。
+void ElaDoubleSpinBox::enterEvent(QEnterEvent* event)
+{
+    QDoubleSpinBox::enterEvent(event);
+    update();
+}
+
+void ElaDoubleSpinBox::leaveEvent(QEvent* event)
+{
+    update();
+    QDoubleSpinBox::leaveEvent(event);
+}

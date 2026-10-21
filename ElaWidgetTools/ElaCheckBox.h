@@ -13,6 +13,10 @@ public:
     explicit ElaCheckBox(QWidget* parent = nullptr);
     explicit ElaCheckBox(const QString& text, QWidget* parent = nullptr);
     ~ElaCheckBox() override;
+protected:
+    virtual void enterEvent(QEnterEvent* event) override;
+    virtual void leaveEvent(QEvent* event) override;
 };
+
 
 #endif // ELAWORKSPACE_ELAWIDGETTOOLS_ELACHECKBOX_H_

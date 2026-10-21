@@ -16,6 +16,10 @@ class ELA_EXPORT ElaTreeView : public QTreeView
    public:
     explicit ElaTreeView(QWidget* parent = nullptr);
     ~ElaTreeView();
+protected:
+    virtual void enterEvent(QEnterEvent* event) override;
+    virtual void leaveEvent(QEvent* event) override;
 };
+
 
 #endif // ELAWORKSPACE_ELAWIDGETTOOLS_ELATREEVIEW_H_

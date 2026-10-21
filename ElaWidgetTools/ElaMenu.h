@@ -34,6 +34,8 @@ Q_SIGNALS:
     Q_SIGNAL void menuShow();
 
 protected:
+    virtual void enterEvent(QEnterEvent* event) override;
+    virtual void leaveEvent(QEvent* event) override;
     virtual void showEvent(QShowEvent* event) override;
     virtual void paintEvent(QPaintEvent* event) override;
 };
