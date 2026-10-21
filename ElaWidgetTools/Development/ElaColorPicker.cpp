@@ -19,7 +19,13 @@ ElaColorPicker::ElaColorPicker(QWidget* parent)
         for (int x = 0; x < colorPickerImage.width(); x++)
         {
             QColor pixColor;
-            pixColor.setHsvF((qreal)1 / colorPickerPix.width() * x, 1 - (qreal)1 / (colorPickerPix.height() - 1) * y, 1);
+            // 1.0/359*359 这类浮点运算会得到 -2.2e-16(负零),直接传 setHsvF
+            // 会被判为越界 → 颜色无效 → setPixelColor 再报一次,必须夹紧
+            const qreal hue =
+                qBound(0.0, (qreal)1 / colorPickerPix.width() * x, 1.0);
+            const qreal saturation = qBound(
+                0.0, 1 - (qreal)1 / (colorPickerPix.height() - 1) * y, 1.0);
+            pixColor.setHsvF(hue, saturation, 1);
             pixColor = pixColor.toRgb();
             colorPickerImage.setPixelColor(x, y, pixColor);
         }
