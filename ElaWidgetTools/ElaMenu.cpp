@@ -145,18 +145,33 @@ void ElaMenu::showEvent(QShowEvent* event)
     Q_EMIT menuShow();
     Q_D(ElaMenu);
 #ifdef Q_OS_MACOS
-    // macOS:Qt::Popup 窗口通常不支持 windowOpacity,淡入看不到效果;
-    // 改为弹出时从下方轻微上滑(动画窗口位置),保证有可见的弹出动画。
+    // macOS:弹出动画不能用 move() 去挪 popup 窗口。
+    // AppKit 会在 popup 首次显示时按屏幕边界重排窗口,移动它会把菜单裁掉
+    // —— 表现为"第一次点开菜单显示不全,之后正常"。
+    // 改为先正常显示,再用"抓帧位图下滑"做位移动画(与其它平台同一套绘制)。
     d->_animationPix = QPixmap();
     QMenu::showEvent(event);
-    const QPoint finalPos = pos();
-    const int offsetY = 10;
-    move(finalPos.x(), finalPos.y() + offsetY);
-    QPropertyAnimation* slideAnimation = new QPropertyAnimation(this, "pos");
+    if (!isVisible() || width() <= 0 || height() <= 0)
+    {
+        return;
+    }
+    d->_animationPix = this->grab(this->rect());
+    if (d->_animationPix.isNull())
+    {
+        return;
+    }
+    QPropertyAnimation* slideAnimation =
+        new QPropertyAnimation(d, "pAnimationImagePosY");
+    connect(slideAnimation, &QPropertyAnimation::finished, this, [=]() {
+        d->_animationPix = QPixmap();
+        update();
+    });
+    connect(slideAnimation, &QPropertyAnimation::valueChanged, this,
+            [=](const QVariant& value) { update(); });
     slideAnimation->setEasingCurve(QEasingCurve::OutCubic);
     slideAnimation->setDuration(150);
-    slideAnimation->setStartValue(QPoint(finalPos.x(), finalPos.y() + offsetY));
-    slideAnimation->setEndValue(finalPos);
+    slideAnimation->setStartValue(10);
+    slideAnimation->setEndValue(0);
     slideAnimation->start(QAbstractAnimation::DeleteWhenStopped);
     return;
 #endif
