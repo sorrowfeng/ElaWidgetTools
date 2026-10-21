@@ -34,7 +34,12 @@ ElaColorPicker::~ElaColorPicker()
 void ElaColorPicker::setSelectedColor(const QColor& color)
 {
     _selectedColor = color;
-    _selectedPoint = QPoint(qRound(3 + 254 * _selectedColor.hueF() + 0.5f), qRound(257 - 254 * _selectedColor.saturationF() + 0.5f));
+    // hueF()/saturationF() 在无彩色时是 -1;直接代入会算出越界坐标,
+    // 后续 setHsvF 得到非法颜色并触发 setPixelColor 警告
+    const qreal hue = qBound(0.0, _selectedColor.hueF(), 1.0);
+    const qreal saturation = qBound(0.0, _selectedColor.saturationF(), 1.0);
+    _selectedPoint = QPoint(qRound(3 + 254 * hue),
+                            qRound(257 - 254 * saturation));
     update();
 }
 
@@ -48,7 +53,8 @@ void ElaColorPicker::mousePressEvent(QMouseEvent* event)
     _selectedPoint = _adjustPointLimit(event->pos());
     QPointF colorPoint((_selectedPoint.x() - 3) / 254.0 * 359, (_selectedPoint.y() - 3) / 254.0 * 359);
     QColor pixColor;
-    pixColor.setHsvF((qreal)1 / _colorPickerImage.width() * colorPoint.x(), 1 - (qreal)1 / (_colorPickerImage.height() - 1) * colorPoint.y(), 1);
+    pixColor.setHsvF(qBound(0.0, (qreal)1 / _colorPickerImage.width() * colorPoint.x(), 1.0),
+                     qBound(0.0, 1 - (qreal)1 / (qMax(1, _colorPickerImage.height() - 1)) * colorPoint.y(), 1.0), 1);
     _selectedColor = pixColor.toRgb();
     Q_EMIT selectedColorChanged(_selectedColor);
     QWidget::mousePressEvent(event);
@@ -60,7 +66,8 @@ void ElaColorPicker::mouseReleaseEvent(QMouseEvent* event)
     _selectedPoint = _adjustPointLimit(event->pos());
     QPointF colorPoint((_selectedPoint.x() - 3) / 254.0 * 359, (_selectedPoint.y() - 3) / 254.0 * 359);
     QColor pixColor;
-    pixColor.setHsvF((qreal)1 / _colorPickerImage.width() * colorPoint.x(), 1 - (qreal)1 / (_colorPickerImage.height() - 1) * colorPoint.y(), 1);
+    pixColor.setHsvF(qBound(0.0, (qreal)1 / _colorPickerImage.width() * colorPoint.x(), 1.0),
+                     qBound(0.0, 1 - (qreal)1 / (qMax(1, _colorPickerImage.height() - 1)) * colorPoint.y(), 1.0), 1);
     _selectedColor = pixColor.toRgb();
     Q_EMIT selectedColorChanged(_selectedColor);
     QWidget::mouseReleaseEvent(event);
@@ -72,7 +79,8 @@ void ElaColorPicker::mouseMoveEvent(QMouseEvent* event)
     _selectedPoint = _adjustPointLimit(event->pos());
     QPointF colorPoint((_selectedPoint.x() - 3) / 254.0 * 359, (_selectedPoint.y() - 3) / 254.0 * 359);
     QColor pixColor;
-    pixColor.setHsvF((qreal)1 / _colorPickerImage.width() * colorPoint.x(), 1 - (qreal)1 / (_colorPickerImage.height() - 1) * colorPoint.y(), 1);
+    pixColor.setHsvF(qBound(0.0, (qreal)1 / _colorPickerImage.width() * colorPoint.x(), 1.0),
+                     qBound(0.0, 1 - (qreal)1 / (qMax(1, _colorPickerImage.height() - 1)) * colorPoint.y(), 1.0), 1);
     _selectedColor = pixColor.toRgb();
     Q_EMIT selectedColorChanged(_selectedColor);
     QWidget::mouseMoveEvent(event);

@@ -25,7 +25,11 @@ void ElaColorDialogPrivate::onColorPickerColorChanged(const QColor& selectedColo
 {
     Q_Q(ElaColorDialog);
     QColor valueColor = selectedColor.toHsv();
-    valueColor.setHsvF(valueColor.hueF(), valueColor.saturationF(), _colorValueSlider->value() / 255.0);
+    // 无彩色(灰/白/黑)的 hueF() 返回 -1,直接塞给 setHsvF 会触发
+    // "HSV parameters out of range",颜色随之无效
+    valueColor.setHsvF(qBound(0.0, valueColor.hueF(), 1.0),
+                       qBound(0.0, valueColor.saturationF(), 1.0),
+                       _colorValueSlider->value() / 255.0);
     _pCurrentColor = valueColor;
     _updateHtmlEditValue();
     _updateEditValue();
@@ -38,7 +42,9 @@ void ElaColorDialogPrivate::onColorValueSliderChanged(int value)
 {
     Q_Q(ElaColorDialog);
     QColor baseColor = _pCurrentColor;
-    baseColor.setHsvF(baseColor.hueF(), baseColor.saturationF(), _colorValueSlider->value() / 255.0);
+    baseColor.setHsvF(qBound(0.0, baseColor.hueF(), 1.0),
+                      qBound(0.0, baseColor.saturationF(), 1.0),
+                      _colorValueSlider->value() / 255.0);
     q->setCurrentColor(baseColor);
 }
 
