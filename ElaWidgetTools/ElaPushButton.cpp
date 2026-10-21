@@ -74,10 +74,30 @@ const QColor& ElaPushButton::getDarkTextColor() const
     return d->_darkTextColor;
 }
 
+// 悬停底色由 underMouse() 在 paintEvent 里决定,但 Qt 不会因为"鼠标进入/离开"
+// 就重绘 —— 必须在 Enter/Leave 里主动 update(),否则 hover 颜色只在别的重绘时
+// 才偶然出现(macOS 上尤其明显)。
+void ElaPushButton::enterEvent(QEnterEvent* event)
+{
+    QPushButton::enterEvent(event);
+    update();
+}
+
+void ElaPushButton::leaveEvent(QEvent* event)
+{
+    Q_D(ElaPushButton);
+    // 带菜单的按钮(如 ElaToolButton)点开菜单后收不到 mouseRelease,
+    // 按下态会一直残留;离开时清掉,保证"点另一个按钮后上一个恢复常态"。
+    d->_isPressed = false;
+    update();
+    QPushButton::leaveEvent(event);
+}
+
 void ElaPushButton::mousePressEvent(QMouseEvent* event)
 {
     Q_D(ElaPushButton);
     d->_isPressed = true;
+    update();
     QPushButton::mousePressEvent(event);
 }
 
@@ -85,6 +105,7 @@ void ElaPushButton::mouseReleaseEvent(QMouseEvent* event)
 {
     Q_D(ElaPushButton);
     d->_isPressed = false;
+    update();
     QPushButton::mouseReleaseEvent(event);
 }
 
@@ -107,29 +128,29 @@ void ElaPushButton::paintEvent(QPaintEvent* event)
             const bool usesCustomLightColors = d->_pLightDefaultColor != ElaThemeColor(ElaThemeType::Light, BasicBase);
             if (usesCustomLightColors)
             {
-                painter.setBrush(isEnabled() ? d->_isPressed ? d->_pLightPressColor : (underMouse() ? d->_pLightHoverColor : d->_pLightDefaultColor) : ElaThemeColor(d->_themeMode, BasicDisable));
+                painter.setBrush(isEnabled() ? (d->_isPressed && underMouse()) ? d->_pLightPressColor : (underMouse() ? d->_pLightHoverColor : d->_pLightDefaultColor) : ElaThemeColor(d->_themeMode, BasicDisable));
             }
             else
             {
                 const QColor defaultColor = ElaThemeColor(d->_themeMode, BasicBase);
                 const QColor hoverColor = ElaThemeColor(d->_themeMode, BasicHover);
                 const QColor pressColor = ElaThemeColor(d->_themeMode, BasicPress);
-                painter.setBrush(isEnabled() ? d->_isPressed ? pressColor : (underMouse() ? hoverColor : defaultColor) : ElaThemeColor(d->_themeMode, BasicDisable));
+                painter.setBrush(isEnabled() ? (d->_isPressed && underMouse()) ? pressColor : (underMouse() ? hoverColor : defaultColor) : ElaThemeColor(d->_themeMode, BasicDisable));
             }
         }
         else
         {
-            painter.setBrush(isEnabled() ? d->_isPressed ? d->_pLightPressColor : (underMouse() ? d->_pLightHoverColor : d->_pLightDefaultColor) : ElaThemeColor(d->_themeMode, BasicDisable));
+            painter.setBrush(isEnabled() ? (d->_isPressed && underMouse()) ? d->_pLightPressColor : (underMouse() ? d->_pLightHoverColor : d->_pLightDefaultColor) : ElaThemeColor(d->_themeMode, BasicDisable));
         }
     }
     else
     {
         painter.setPen(Qt::NoPen);
-        painter.setBrush(isEnabled() ? d->_isPressed ? d->_pDarkPressColor : (underMouse() ? d->_pDarkHoverColor : d->_pDarkDefaultColor) : ElaThemeColor(d->_themeMode, BasicDisable));
+        painter.setBrush(isEnabled() ? (d->_isPressed && underMouse()) ? d->_pDarkPressColor : (underMouse() ? d->_pDarkHoverColor : d->_pDarkDefaultColor) : ElaThemeColor(d->_themeMode, BasicDisable));
     }
     painter.drawRoundedRect(foregroundRect, d->_pBorderRadius, d->_pBorderRadius);
     // 底边线绘制
-    if (!d->_isPressed)
+    if (!(d->_isPressed && underMouse()))
     {
         painter.setPen(ElaThemeColor(d->_themeMode, BasicBaseLine));
         painter.drawLine(foregroundRect.x() + d->_pBorderRadius, height() - d->_shadowBorderWidth, foregroundRect.width(), height() - d->_shadowBorderWidth);
