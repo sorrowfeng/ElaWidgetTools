@@ -123,6 +123,21 @@ void ElaToolButton::setElaIcon(ElaIconType::IconName icon, int rotate)
     setProperty("ElaIconRotate", rotate);
 }
 
+// 悬停底色由 ElaToolButtonStyle 依据 QStyle::State_MouseOver 绘制,而该状态来自
+// underMouse();Qt 不会因鼠标进出自动重绘,必须在 Enter/Leave 里 update()。
+// (ElaToolButton 继承的是 QToolButton,不是 ElaPushButton,需单独处理)
+void ElaToolButton::enterEvent(QEnterEvent* event)
+{
+    QToolButton::enterEvent(event);
+    update();
+}
+
+void ElaToolButton::leaveEvent(QEvent* event)
+{
+    update();
+    QToolButton::leaveEvent(event);
+}
+
 bool ElaToolButton::eventFilter(QObject* watched, QEvent* event)
 {
     Q_D(ElaToolButton);

@@ -39,6 +39,8 @@ public:
     void setElaIcon(ElaIconType::IconName icon, int rotate);
 
 protected:
+    virtual void enterEvent(QEnterEvent* event) override;
+    virtual void leaveEvent(QEvent* event) override;
     virtual bool eventFilter(QObject* watched, QEvent* event) override;
 };
 

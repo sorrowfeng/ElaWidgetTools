@@ -298,6 +298,20 @@ void ElaComboBox::hidePopup()
     }
 }
 
+// 同 ElaToolButton:hover 由 ElaComboBoxStyle 依 QStyle::State_MouseOver 绘制,
+// 需要 Enter/Leave 主动重绘,否则鼠标悬停没有反馈。
+void ElaComboBox::enterEvent(QEnterEvent* event)
+{
+    QComboBox::enterEvent(event);
+    update();
+}
+
+void ElaComboBox::leaveEvent(QEvent* event)
+{
+    update();
+    QComboBox::leaveEvent(event);
+}
+
 void ElaComboBox::paintEvent(QPaintEvent* event)
 {
     Q_D(ElaComboBox);
