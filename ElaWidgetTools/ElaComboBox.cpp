@@ -13,6 +13,40 @@
 #include <QMouseEvent>
 #include <QPalette>
 #include <QPropertyAnimation>
+#include <QGuiApplication>
+#include <QScreen>
+namespace
+{
+// 下拉弹层的屏幕坐标:锚定在控件下方(留 3px 间距),下方不够则翻到上方,
+// 再按屏幕可用区域把左右夹在屏内。
+// 为什么不直接用基类算出来的位置:弹层矩形来自样式(SC_ComboBoxListBoxPopup),
+// QWindowsStyle / QMacStyle / QFusionStyle 三家算法不同。Linux 默认 Fusion 下
+// 基类给出的 y 落在控件顶部,表现为下拉框把控件本体整个盖住,而这里只 +3 的
+// 微调根本救不回来,因此非 Windows 平台一律自己锚定。
+QPoint elaComboBoxPopupPos(const QWidget* combo, int popupHeight, int popupWidth)
+{
+    const QPoint anchor = combo->mapToGlobal(QPoint(0, 0));
+    const QScreen* screen = QGuiApplication::screenAt(anchor);
+    if (!screen)
+    {
+        screen = QGuiApplication::primaryScreen();
+    }
+    const QRect area = screen ? screen->availableGeometry() : QRect(anchor, QSize(1024, 768));
+    const int gap = 3;
+
+    int y = anchor.y() + combo->height() + gap;
+    if (y + popupHeight > area.bottom() + 1)
+    {
+        const int above = anchor.y() - popupHeight - gap;
+        // 上方放得下就翻上去,上下都放不下就贴住屏幕底部(交给视图内部滚动)
+        y = (above >= area.top()) ? above : qMax(area.top(), area.bottom() + 1 - popupHeight);
+    }
+    const int maxX = qMax(area.left(), area.right() + 1 - popupWidth);
+    const int x = qBound(area.left(), anchor.x(), maxX);
+    return QPoint(x, y);
+}
+}  // namespace
+
 Q_PROPERTY_CREATE_Q_CPP(ElaComboBox, int, BorderRadius)
 ElaComboBox::ElaComboBox(QWidget* parent)
     : QComboBox(parent), d_ptr(new ElaComboBoxPrivate())
@@ -145,9 +179,11 @@ void ElaComboBox::showPopup()
                 containerHeight = count() * 35 + 8;
             }
             view()->resize(view()->width(), containerHeight - 8);
-#ifdef Q_OS_MACOS
-            // QMacStyle 下基类给出的 container 坐标会错位,按控件自身位置锚定到下方
-            container->move(mapToGlobal(QPoint(0, height() + 3)));
+#if defined(Q_OS_MACOS) || defined(Q_OS_LINUX)
+            // QMacStyle / QFusionStyle 给出的 container 坐标都会错位
+            // (Linux/Fusion 直接落在控件顶部),按控件自身位置锚定到下方
+            const int popupWidth = container->width() > 0 ? container->width() : width();
+            container->move(elaComboBoxPopupPos(this, containerHeight, popupWidth));
 #else
             container->move(container->x(), container->y() + 3);
 #endif
