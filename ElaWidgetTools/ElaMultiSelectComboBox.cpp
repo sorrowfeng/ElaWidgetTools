@@ -1,5 +1,7 @@
 #include "ElaMultiSelectComboBox.h"
 
+#include "ElaPopupPosition.h"
+
 #include <QApplication>
 #include <QDebug>
 #include <QLayout>
@@ -236,7 +238,14 @@ void ElaMultiSelectComboBox::showPopup()
                 containerHeight = count() * 35 + 8;
             }
             view()->resize(view()->width(), containerHeight - 8);
+#if defined(Q_OS_MACOS) || defined(Q_OS_LINUX)
+            // 与 ElaComboBox 相同:基类(Fusion/QMacStyle)给出的弹层位置会错位,
+            // Linux 下会落在控件顶部把控件盖住,这里按控件位置重新锚定
+            const int popupWidth = container->width() > 0 ? container->width() : width();
+            container->move(elaPopupPosBelowWidget(this, containerHeight, popupWidth));
+#else
             container->move(container->x(), container->y() + 3);
+#endif
             QLayout* layout = container->layout();
             while (layout->count())
             {

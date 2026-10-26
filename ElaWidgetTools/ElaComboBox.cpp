@@ -1,6 +1,7 @@
 #include "ElaComboBox.h"
 
 #include "ElaComboBoxStyle.h"
+#include "ElaPopupPosition.h"
 #include "ElaScrollBar.h"
 #include "ElaTheme.h"
 #include "private/ElaComboBoxPrivate.h"
@@ -145,9 +146,11 @@ void ElaComboBox::showPopup()
                 containerHeight = count() * 35 + 8;
             }
             view()->resize(view()->width(), containerHeight - 8);
-#ifdef Q_OS_MACOS
-            // QMacStyle 下基类给出的 container 坐标会错位,按控件自身位置锚定到下方
-            container->move(mapToGlobal(QPoint(0, height() + 3)));
+#if defined(Q_OS_MACOS) || defined(Q_OS_LINUX)
+            // QMacStyle / QFusionStyle 给出的 container 坐标都会错位
+            // (Linux/Fusion 直接落在控件顶部),按控件自身位置锚定到下方
+            const int popupWidth = container->width() > 0 ? container->width() : width();
+            container->move(elaPopupPosBelowWidget(this, containerHeight, popupWidth));
 #else
             container->move(container->x(), container->y() + 3);
 #endif
