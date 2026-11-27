@@ -21,6 +21,12 @@ public:
     void setTabPosition(TabPosition position);
     // 控制拖出 tab 时是否创建浮动窗口(拖拽放下由 IsContainerAcceptDrops 控制)
     void setTabsDragCreated(bool enabled);
+    // 收起/展开次要页签:默认收起 tabIndexes,并在页签栏右上角显示一个小箭头按钮,
+    // 点击在"展开 / 收起"之间切换。索引须在页面创建后保持稳定(只隐藏,不删除)。
+    void setCollapsibleTabs(const QList<int>& tabIndexes);
+    // 箭头按钮在"收起 / 展开"两种状态下的提示文字(由调用方负责 tr())
+    void setCollapsibleTabsToolTips(const QString& collapsedTip, const QString& expandedTip);
+    bool isCollapsibleTabsExpanded() const;
 
 Q_SIGNALS:
     Q_SIGNAL void currentWidgetChanged(QWidget* widget);

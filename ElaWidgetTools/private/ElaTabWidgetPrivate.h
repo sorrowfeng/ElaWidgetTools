@@ -19,6 +19,7 @@ private:
 
 class ElaTabWidget;
 class ElaTabBar;
+class QToolButton;
 class ElaTabWidgetPrivate : public QObject
 {
     Q_OBJECT
@@ -40,6 +41,12 @@ private:
     friend class ElaCustomTabWidget;
     ElaTabBar* _tabBar{nullptr};
     ElaTabBar* _customTabBar{nullptr};
+    // 次要页签折叠:页签栏右上角的小箭头按钮
+    QList<int> _collapsibleTabIndexes;
+    QToolButton* _collapsibleToggleButton{nullptr};
+    bool _collapsibleExpanded{false};
+    QString _collapsedTip;
+    QString _expandedTip;
     QList<QWidget*> _allTabWidgetList;
     QMetaObject::Connection _tabDragCreateConnection;
     bool _isTabDragCreateEnabled{true};

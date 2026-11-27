@@ -7,6 +7,7 @@
 #include <QMimeData>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QToolButton>
 Q_PROPERTY_CREATE_Q_CPP(ElaTabWidget, bool, IsTabTransparent);
 Q_PROPERTY_CREATE_Q_CPP(ElaTabWidget, bool, IsContainerAcceptDrops);
 Q_PROPERTY_CREATE_Q_CPP(ElaTabWidget, QSize, FloatWidgetSize)
@@ -82,6 +83,76 @@ void ElaTabWidget::setTabsDragCreated(bool enabled)
     {
         disconnect(d->_tabDragCreateConnection);
     }
+}
+
+void ElaTabWidget::setCollapsibleTabs(const QList<int>& tabIndexes)
+{
+    Q_D(ElaTabWidget);
+    d->_collapsibleTabIndexes = tabIndexes;
+    if (!d->_collapsibleToggleButton)
+    {
+        d->_collapsibleToggleButton = new QToolButton(this);
+        d->_collapsibleToggleButton->setObjectName("ElaTabWidgetCollapseButton");
+        d->_collapsibleToggleButton->setAutoRaise(true);
+        d->_collapsibleToggleButton->setCursor(Qt::PointingHandCursor);
+        d->_collapsibleToggleButton->setFixedSize(22, 18);
+        connect(d->_collapsibleToggleButton, &QToolButton::clicked, this, [this]() {
+            Q_D(ElaTabWidget);
+            d->_collapsibleExpanded = !d->_collapsibleExpanded;
+            for (int index : d->_collapsibleTabIndexes)
+            {
+                if (index >= 0 && index < count())
+                {
+                    setTabVisible(index, d->_collapsibleExpanded);
+                }
+            }
+            if (!d->_collapsibleExpanded && d->_collapsibleTabIndexes.contains(currentIndex()))
+            {
+                // 当前页恰好被收起:切到第一个可见页
+                for (int i = 0; i < count(); ++i)
+                {
+                    if (isTabVisible(i))
+                    {
+                        setCurrentIndex(i);
+                        break;
+                    }
+                }
+            }
+            d->_collapsibleToggleButton->setArrowType(d->_collapsibleExpanded ? Qt::LeftArrow : Qt::RightArrow);
+            d->_collapsibleToggleButton->setToolTip(d->_collapsibleExpanded ? d->_expandedTip : d->_collapsedTip);
+        });
+        setCornerWidget(d->_collapsibleToggleButton, Qt::TopRightCorner);
+    }
+
+    // 初始收起
+    d->_collapsibleExpanded = false;
+    for (int index : tabIndexes)
+    {
+        if (index >= 0 && index < count())
+        {
+            setTabVisible(index, false);
+        }
+    }
+    d->_collapsibleToggleButton->setArrowType(Qt::RightArrow);
+    d->_collapsibleToggleButton->setToolTip(d->_collapsedTip);
+    d->_collapsibleToggleButton->show();
+}
+
+void ElaTabWidget::setCollapsibleTabsToolTips(const QString& collapsedTip, const QString& expandedTip)
+{
+    Q_D(ElaTabWidget);
+    d->_collapsedTip = collapsedTip;
+    d->_expandedTip = expandedTip;
+    if (d->_collapsibleToggleButton)
+    {
+        d->_collapsibleToggleButton->setToolTip(d->_collapsibleExpanded ? expandedTip : collapsedTip);
+    }
+}
+
+bool ElaTabWidget::isCollapsibleTabsExpanded() const
+{
+    Q_D(const ElaTabWidget);
+    return d->_collapsibleExpanded;
 }
 
 void ElaTabWidget::paintEvent(QPaintEvent* event)
