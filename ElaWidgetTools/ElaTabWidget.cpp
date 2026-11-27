@@ -7,6 +7,8 @@
 #include <QMimeData>
 #include <QMouseEvent>
 #include <QPainter>
+#include "ElaToolButton.h"
+
 #include <QToolButton>
 Q_PROPERTY_CREATE_Q_CPP(ElaTabWidget, bool, IsTabTransparent);
 Q_PROPERTY_CREATE_Q_CPP(ElaTabWidget, bool, IsContainerAcceptDrops);
@@ -91,11 +93,17 @@ void ElaTabWidget::setCollapsibleTabs(const QList<int>& tabIndexes)
     d->_collapsibleTabIndexes = tabIndexes;
     if (!d->_collapsibleToggleButton)
     {
-        d->_collapsibleToggleButton = new QToolButton(this);
+        // 用 ElaToolButton 而不是裸 QToolButton:悬停/按下底色、图标颜色都由
+        // Ela 主题绘制,和页签栏其它控件风格一致。
+        d->_collapsibleToggleButton = new ElaToolButton(this);
         d->_collapsibleToggleButton->setObjectName("ElaTabWidgetCollapseButton");
-        d->_collapsibleToggleButton->setAutoRaise(true);
+        d->_collapsibleToggleButton->setIsTransparent(true);
+        d->_collapsibleToggleButton->setBorderRadius(6);
+        d->_collapsibleToggleButton->setPopupMode(QToolButton::DelayedPopup);
         d->_collapsibleToggleButton->setCursor(Qt::PointingHandCursor);
-        d->_collapsibleToggleButton->setFixedSize(22, 18);
+        d->_collapsibleToggleButton->setIconSize(QSize(14, 14));
+        d->_collapsibleToggleButton->setFixedSize(24, 22);
+        d->_collapsibleToggleButton->setElaIcon(ElaIconType::AngleRight);
         connect(d->_collapsibleToggleButton, &QToolButton::clicked, this, [this]() {
             Q_D(ElaTabWidget);
             d->_collapsibleExpanded = !d->_collapsibleExpanded;
@@ -118,7 +126,9 @@ void ElaTabWidget::setCollapsibleTabs(const QList<int>& tabIndexes)
                     }
                 }
             }
-            d->_collapsibleToggleButton->setArrowType(d->_collapsibleExpanded ? Qt::LeftArrow : Qt::RightArrow);
+            d->_collapsibleToggleButton->setElaIcon(d->_collapsibleExpanded
+                                                        ? ElaIconType::AngleLeft
+                                                        : ElaIconType::AngleRight);
             d->_collapsibleToggleButton->setToolTip(d->_collapsibleExpanded ? d->_expandedTip : d->_collapsedTip);
         });
         setCornerWidget(d->_collapsibleToggleButton, Qt::TopRightCorner);
@@ -133,7 +143,7 @@ void ElaTabWidget::setCollapsibleTabs(const QList<int>& tabIndexes)
             setTabVisible(index, false);
         }
     }
-    d->_collapsibleToggleButton->setArrowType(Qt::RightArrow);
+    d->_collapsibleToggleButton->setElaIcon(ElaIconType::AngleRight);
     d->_collapsibleToggleButton->setToolTip(d->_collapsedTip);
     d->_collapsibleToggleButton->show();
 }
