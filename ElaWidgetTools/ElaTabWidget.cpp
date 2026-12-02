@@ -9,6 +9,8 @@
 #include <QPainter>
 #include "ElaToolButton.h"
 
+#include <QHBoxLayout>
+#include <QResizeEvent>
 #include <QToolButton>
 Q_PROPERTY_CREATE_Q_CPP(ElaTabWidget, bool, IsTabTransparent);
 Q_PROPERTY_CREATE_Q_CPP(ElaTabWidget, bool, IsContainerAcceptDrops);
@@ -131,7 +133,18 @@ void ElaTabWidget::setCollapsibleTabs(const QList<int>& tabIndexes)
                                                         : ElaIconType::AngleRight);
             d->_collapsibleToggleButton->setToolTip(d->_collapsibleExpanded ? d->_expandedTip : d->_collapsedTip);
         });
-        setCornerWidget(d->_collapsibleToggleButton, Qt::TopRightCorner);
+        // 角控件在不同平台的默认对齐不一致(Windows 偏下、macOS 偏上),
+        // 这里用一层容器:高度=页签栏高度,内部垂直居中 → 各平台都是"靠右居中"。
+        d->_collapsibleToggleHost = new QWidget(this);
+        d->_collapsibleToggleHost->setObjectName("ElaTabWidgetCollapseHost");
+        d->_collapsibleToggleHost->setAutoFillBackground(false);
+        auto* hostLayout = new QHBoxLayout(d->_collapsibleToggleHost);
+        hostLayout->setContentsMargins(0, 0, 6, 0);
+        hostLayout->setSpacing(0);
+        hostLayout->addStretch();
+        hostLayout->addWidget(d->_collapsibleToggleButton, 0, Qt::AlignVCenter);
+        setCornerWidget(d->_collapsibleToggleHost, Qt::TopRightCorner);
+        d->_updateCollapsibleToggleHost();
     }
 
     // 初始收起
@@ -146,6 +159,23 @@ void ElaTabWidget::setCollapsibleTabs(const QList<int>& tabIndexes)
     d->_collapsibleToggleButton->setElaIcon(ElaIconType::AngleRight);
     d->_collapsibleToggleButton->setToolTip(d->_collapsedTip);
     d->_collapsibleToggleButton->show();
+}
+
+void ElaTabWidgetPrivate::_updateCollapsibleToggleHost()
+{
+    if (!_collapsibleToggleHost || !_tabBar)
+    {
+        return;
+    }
+    // 角控件所在区域的高度就是页签栏高度;容器取同样高度,内部 AlignVCenter 即垂直居中
+    _collapsibleToggleHost->setFixedHeight(qMax(22, _tabBar->height()));
+}
+
+void ElaTabWidget::resizeEvent(QResizeEvent* event)
+{
+    QTabWidget::resizeEvent(event);
+    Q_D(ElaTabWidget);
+    d->_updateCollapsibleToggleHost();
 }
 
 void ElaTabWidget::setCollapsibleTabsToolTips(const QString& collapsedTip, const QString& expandedTip)
