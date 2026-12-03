@@ -32,6 +32,7 @@ ElaTabWidget::ElaTabWidget(QWidget* parent)
     connect(d->_tabBar, &ElaTabBar::tabDragLeave, d, &ElaTabWidgetPrivate::onTabDragLeave);
     connect(d->_tabBar, &ElaTabBar::tabDragDrop, d, &ElaTabWidgetPrivate::onTabDragDrop);
     connect(d->_tabBar, &ElaTabBar::tabCloseRequested, d, &ElaTabWidgetPrivate::onTabCloseRequested);
+    d->_tabBar->installEventFilter(this);
     connect(d->_tabBar, &ElaTabBar::currentChanged, this, [=](int index) {
         if (index < 0)
         {
@@ -133,18 +134,16 @@ void ElaTabWidget::setCollapsibleTabs(const QList<int>& tabIndexes)
                                                         : ElaIconType::AngleRight);
             d->_collapsibleToggleButton->setToolTip(d->_collapsibleExpanded ? d->_expandedTip : d->_collapsedTip);
         });
-        // 角控件在不同平台的默认对齐不一致(Windows 偏下、macOS 偏上),
-        // 这里用一层容器:高度=页签栏高度,内部垂直居中 → 各平台都是"靠右居中"。
-        d->_collapsibleToggleHost = new QWidget(this);
-        d->_collapsibleToggleHost->setObjectName("ElaTabWidgetCollapseHost");
-        d->_collapsibleToggleHost->setAutoFillBackground(false);
-        auto* hostLayout = new QHBoxLayout(d->_collapsibleToggleHost);
-        hostLayout->setContentsMargins(0, 0, 6, 0);
-        hostLayout->setSpacing(0);
-        hostLayout->addStretch();
-        hostLayout->addWidget(d->_collapsibleToggleButton, 0, Qt::AlignVCenter);
-        setCornerWidget(d->_collapsibleToggleHost, Qt::TopRightCorner);
-        d->_updateCollapsibleToggleHost();
+        // 角控件在各平台的垂直对齐不一致(Windows 偏下、macOS 偏上),
+        // 所以角上只放一个透明占位块给箭头留位置,箭头自己显式定位到"右上角":
+        // 既不会盖住最后一个页签,两端位置也完全一致。
+        d->_collapsibleCornerSpacer = new QWidget(this);
+        d->_collapsibleCornerSpacer->setObjectName("ElaTabWidgetCollapseSpacer");
+        d->_collapsibleCornerSpacer->setAutoFillBackground(false);
+        d->_collapsibleCornerSpacer->setFixedWidth(30);
+        setCornerWidget(d->_collapsibleCornerSpacer, Qt::TopRightCorner);
+        d->_collapsibleToggleButton->setParent(this);
+        d->_updateCollapsibleToggleGeometry();
     }
 
     // 初始收起
@@ -161,21 +160,38 @@ void ElaTabWidget::setCollapsibleTabs(const QList<int>& tabIndexes)
     d->_collapsibleToggleButton->show();
 }
 
-void ElaTabWidgetPrivate::_updateCollapsibleToggleHost()
+void ElaTabWidgetPrivate::_updateCollapsibleToggleGeometry()
 {
-    if (!_collapsibleToggleHost || !_tabBar)
+    if (!_collapsibleToggleButton || !_tabBar)
     {
         return;
     }
-    // 角控件所在区域的高度就是页签栏高度;容器取同样高度,内部 AlignVCenter 即垂直居中
-    _collapsibleToggleHost->setFixedHeight(qMax(22, _tabBar->height()));
+    // 贴本控件右边 4px、贴页签栏顶边 2px → 固定"靠右上",
+    // 与平台样式对 corner widget 的垂直对齐差异无关。
+    const QRect barRect = _tabBar->geometry();
+    const QSize buttonSize = _collapsibleToggleButton->size();
+    const int x = qMax(0, q_ptr->width() - buttonSize.width() - 4);
+    const int y = qMax(0, barRect.top() + 2);
+    _collapsibleToggleButton->move(x, y);
+    _collapsibleToggleButton->raise();
 }
 
 void ElaTabWidget::resizeEvent(QResizeEvent* event)
 {
     QTabWidget::resizeEvent(event);
     Q_D(ElaTabWidget);
-    d->_updateCollapsibleToggleHost();
+    d->_updateCollapsibleToggleGeometry();
+}
+
+bool ElaTabWidget::eventFilter(QObject* watched, QEvent* event)
+{
+    Q_D(ElaTabWidget);
+    // 页签增删/换尺寸时页签栏几何会变,跟着把箭头重新贴到右上角
+    if (watched == d->_tabBar && event->type() == QEvent::Resize)
+    {
+        d->_updateCollapsibleToggleGeometry();
+    }
+    return QTabWidget::eventFilter(watched, event);
 }
 
 void ElaTabWidget::setCollapsibleTabsToolTips(const QString& collapsedTip, const QString& expandedTip)

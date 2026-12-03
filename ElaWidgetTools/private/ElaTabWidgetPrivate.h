@@ -44,9 +44,9 @@ private:
     // 次要页签折叠:页签栏右上角的小箭头按钮
     QList<int> _collapsibleTabIndexes;
     ElaToolButton* _collapsibleToggleButton{nullptr};
-    // 承载折叠箭头的容器:高度跟随页签栏,内部垂直居中,
-    // 避免 Windows(靠下)/macOS(靠上)两种角控件对齐差异
-    QWidget* _collapsibleToggleHost{nullptr};
+    // 角上只放一个透明占位块:给箭头留位置(避免页签被盖住),
+    // 箭头本身显式定位,保证跨平台都是"靠右上"
+    QWidget* _collapsibleCornerSpacer{nullptr};
     bool _collapsibleExpanded{false};
     QString _collapsedTip;
     QString _expandedTip;
@@ -54,8 +54,8 @@ private:
     QMetaObject::Connection _tabDragCreateConnection;
     bool _isTabDragCreateEnabled{true};
     void _clearAllTabWidgetList();
-    // 让折叠箭头容器高度与页签栏一致(实现"靠右居中")
-    void _updateCollapsibleToggleHost();
+    // 把折叠箭头定位到页签栏右上角(跨平台一致)
+    void _updateCollapsibleToggleGeometry();
 };
 
 #endif // ELAWORKSPACE_ELAWIDGETTOOLS_PRIVATE_ELATABWIDGETPRIVATE_H_

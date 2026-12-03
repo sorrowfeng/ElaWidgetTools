@@ -33,8 +33,9 @@ Q_SIGNALS:
 
 protected:
     void paintEvent(QPaintEvent* event) override;
-    // 页签栏尺寸变化时重新对齐右上角的折叠箭头(跨平台保持一致:靠右居中)
+    // 页签栏尺寸变化时重新把折叠箭头贴到右上角(跨平台一致)
     void resizeEvent(QResizeEvent* event) override;
+    bool eventFilter(QObject* watched, QEvent* event) override;
     void dragEnterEvent(QDragEnterEvent* event) override;
     void dropEvent(QDropEvent* event) override;
     void tabInserted(int index) override;
